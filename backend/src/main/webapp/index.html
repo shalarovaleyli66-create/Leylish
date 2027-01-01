@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-[#0A192F] min-h-screen flex flex-col items-center justify-center p-6 text-white">
+
+    <h1 class="text-4xl font-extrabold mb-2 tracking-wider text-blue-400 uppercase">Secure Portal</h1>
+    <p class="text-slate-400 mb-8">Please authenticate to access the system</p>
+
+    <div class="bg-[#112240] border border-blue-900/50 shadow-2xl rounded-2xl p-8 w-full max-w-md">
+        
+        <div class="bg-[#0A192F] p-6 rounded-xl border border-blue-800 shadow-lg">
+            <h3 id="formTitle" class="text-xl font-bold text-blue-300 mb-6 text-center">System Login</h3>
+            
+            <form id="authForm" class="flex flex-col gap-4">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-400 mb-1">Username</label>
+                    <input type="text" id="username" name="username" placeholder="Enter your username" 
+                           class="w-full bg-[#112240] border border-slate-600 text-white px-4 py-3 rounded-lg focus:outline-none focus:border-blue-500 transition" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-400 mb-1">Password</label>
+                    <input type="password" id="password" name="password" placeholder="Enter your password" 
+                           class="w-full bg-[#112240] border border-slate-600 text-white px-4 py-3 rounded-lg focus:outline-none focus:border-blue-500 transition" required>
+                </div>
+                
+                <!-- Login Button -->
+                <button type="submit" id="loginBtn" 
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold px-8 py-3 rounded-lg transition duration-300 transform hover:scale-[1.02] mt-4">
+                    Log In
+                </button>
+
+                <!-- Register Button -->
+                <button type="button" id="registerBtn" 
+                        class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold px-8 py-3 rounded-lg transition duration-300 mt-2">
+                    Create Account
+                </button>
+            </form>
+            
+            <div id="messageBox" class="mt-6 text-center font-semibold hidden py-3 rounded-lg"></div>
+        </div>
+    </div>
+
+    <script>
+        const authForm = document.getElementById('authForm');
+        const loginBtn = document.getElementById('loginBtn');
+        const registerBtn = document.getElementById('registerBtn');
+        const formTitle = document.getElementById('formTitle');
+        const messageBox = document.getElementById('messageBox');
+
+        // Variable to track the current action
+        let currentAction = 'login';
+
+        // 1. Handle "Create Account" Button Click
+        registerBtn.addEventListener('click', () => {
+            currentAction = 'register'; // Set action to register
+            formTitle.innerText = "Register New Account";
+            formTitle.classList.replace('text-blue-300', 'text-emerald-400');
+            
+            // Trigger form submission manually
+            authForm.dispatchEvent(new Event('submit'));
+        });
+
+        // 2. Handle "Log In" Button Click
+        loginBtn.addEventListener('click', () => {
+            currentAction = 'login'; // Set action to login
+            formTitle.innerText = "System Login";
+            formTitle.classList.replace('text-emerald-400', 'text-blue-300');
+            
+            // Trigger form submission manually
+            authForm.dispatchEvent(new Event('submit'));
+        });
+
+        // 3. Handle Form Submission
+        authForm.addEventListener('submit', function(event) {
+            event.preventDefault(); // Stop default page reload
+
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            // Send POST request to Java Backend using the currentAction variable
+            fetch('http://localhost:8080/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `action=${currentAction}&username=${username}&password=${password}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                messageBox.classList.remove('hidden');
+                
+                if(data.success) {
+                    messageBox.innerHTML = `✅ ${data.message}`;
+                    messageBox.className = 'mt-6 text-center font-semibold py-3 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/50';
+                    
+                    // If login is successful, save username to localStorage and redirect
+                    if(currentAction === 'login') {
+                        localStorage.setItem('loggedInUser', username); // Save username to local storage
+                        setTimeout(() => { window.location.href = 'dashboard.html'; }, 1500);
+                    }
+                } else {
+                    messageBox.innerHTML = `❌ ${data.message}`;
+                    messageBox.className = 'mt-6 text-center font-semibold py-3 rounded-lg bg-red-500/20 text-red-400 border border-red-500/50';
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                messageBox.classList.remove('hidden');
+                messageBox.innerHTML = 'Error connecting to the server!';
+                messageBox.className = 'mt-6 text-center font-semibold py-3 rounded-lg bg-red-500/20 text-red-400 border border-red-500/50';
+            });
+        });
+    </script>
+</body>
+</html>
